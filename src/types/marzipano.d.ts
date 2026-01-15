@@ -26,7 +26,7 @@ declare module 'marzipano' {
   }
 
   export class RectilinearView {
-    constructor(params: { yaw: number; pitch: number }, limiter?: any);
+    constructor(params: { yaw: number; pitch: number; fov?: number }, limiter?: any);
     static limit: {
       traditional(resolution: number, fov: number): any;
     };

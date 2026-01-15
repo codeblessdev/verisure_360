@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
-export type Ambiente = 'living' | 'cocina' | 'pasillo' | 'dormitorio';
+export type Ambiente = 'living_1' | 'living_2' | 'living_3';
 
 export interface Camera {
   id: string;
@@ -15,21 +15,20 @@ export interface Camera {
   providedIn: 'root'
 })
 export class GameStateService {
-  private ambienteActual$ = new BehaviorSubject<Ambiente>('living');
+  private ambienteActual$ = new BehaviorSubject<Ambiente>('living_1');
   private camarasSeleccionadas$ = new BehaviorSubject<string[]>([]);
   
   ambienteActual = this.ambienteActual$.asObservable();
   camarasSeleccionadas = this.camarasSeleccionadas$.asObservable();
   
+  // Todas las cámaras son del living (mismo ambiente, diferentes perspectivas)
   private camaras: Camera[] = [
-    { id: 'c1', ambiente: 'living', x: 30, y: 40, correcta: true },
-    { id: 'c2', ambiente: 'living', x: 70, y: 30, correcta: false },
-    { id: 'c3', ambiente: 'cocina', x: 25, y: 50, correcta: true },
-    { id: 'c4', ambiente: 'cocina', x: 75, y: 60, correcta: true },
-    { id: 'c5', ambiente: 'pasillo', x: 50, y: 30, correcta: false },
-    { id: 'c6', ambiente: 'pasillo', x: 30, y: 70, correcta: true },
-    { id: 'c7', ambiente: 'dormitorio', x: 60, y: 50, correcta: true },
-    { id: 'c8', ambiente: 'dormitorio', x: 40, y: 20, correcta: false }
+    { id: 'c1', ambiente: 'living_1', x: 30, y: 40, correcta: true },
+    { id: 'c2', ambiente: 'living_1', x: 70, y: 30, correcta: false },
+    { id: 'c3', ambiente: 'living_2', x: 25, y: 50, correcta: true },
+    { id: 'c4', ambiente: 'living_2', x: 75, y: 60, correcta: true },
+    { id: 'c5', ambiente: 'living_3', x: 50, y: 30, correcta: false },
+    { id: 'c6', ambiente: 'living_3', x: 30, y: 70, correcta: true }
   ];
   
   getCamaras(): Camera[] {

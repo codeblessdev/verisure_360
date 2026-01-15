@@ -326,7 +326,7 @@ export class Plano2dComponent implements OnInit, OnDestroy {
   svgWidth = 200;
   svgHeight = 200;
   
-  ambienteActual: Ambiente = 'living';
+  ambienteActual: Ambiente = 'living_1';
   camarasSeleccionadas: string[] = [];
   camarasVisibles: Camera[] = [];
   resultado: { correctas: number; total: number; porcentaje: number } | null = null;
@@ -334,10 +334,9 @@ export class Plano2dComponent implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   
   ambientes: AmbienteCoords[] = [
-    { ambiente: 'living', x: 10, y: 10, width: 80, height: 80, label: 'Living' },
-    { ambiente: 'cocina', x: 110, y: 10, width: 80, height: 80, label: 'Cocina' },
-    { ambiente: 'pasillo', x: 10, y: 110, width: 80, height: 80, label: 'Pasillo' },
-    { ambiente: 'dormitorio', x: 110, y: 110, width: 80, height: 80, label: 'Dormitorio' }
+    { ambiente: 'living_1', x: 20, y: 20, width: 50, height: 50, label: 'Vista 1' },
+    { ambiente: 'living_2', x: 80, y: 20, width: 50, height: 50, label: 'Vista 2' },
+    { ambiente: 'living_3', x: 50, y: 80, width: 50, height: 50, label: 'Vista 3' }
   ];
   
   get avatarX(): number {
@@ -395,6 +394,11 @@ export class Plano2dComponent implements OnInit, OnDestroy {
   
   getAmbienteLabel(ambiente: Ambiente): string {
     const amb = this.ambientes.find(a => a.ambiente === ambiente);
-    return amb ? amb.label : ambiente;
+    if (amb) return amb.label;
+    // Fallback para mostrar el número de vista
+    if (ambiente.startsWith('living_')) {
+      return `Vista ${ambiente.split('_')[1]}`;
+    }
+    return ambiente;
   }
 }

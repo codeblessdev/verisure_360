@@ -52,29 +52,26 @@ export class Viewer360Component implements OnInit, AfterViewInit, OnDestroy {
   private currentScene: any;
   
   escenas: Escena[] = [
-    { id: 'living', url: 'assets/living.jpg', yaw: 0, pitch: 0 },
-    { id: 'cocina', url: 'assets/cocina.jpg', yaw: 0, pitch: 0 },
-    { id: 'pasillo', url: 'assets/pasillo.jpg', yaw: 0, pitch: 0 },
-    { id: 'dormitorio', url: 'assets/dormitorio.jpg', yaw: 0, pitch: 0 }
+    { id: 'living_1', url: 'assets/living_1.jpg', yaw: 0, pitch: 0 },
+    { id: 'living_2', url: 'assets/living_2.jpg', yaw: 0, pitch: 0 },
+    { id: 'living_3', url: 'assets/living_3.jpg', yaw: 0, pitch: 0 }
   ];
   
-  // Mapeo de hotspots: desde cada ambiente, qué otros ambientes están conectados y dónde
+  // Mapeo de hotspots: desde cada perspectiva, qué otras perspectivas están conectadas
+  // pitch más negativo = más cerca del suelo
+  // -Math.PI/2 = directamente hacia abajo (suelo), -Math.PI/2.1 = ligeramente visible desde el suelo
   hotspotsConfig: Map<Ambiente, HotspotConfig[]> = new Map([
-    ['living', [
-      { ambiente: 'cocina', yaw: Math.PI / 2, pitch: -Math.PI / 6, label: 'Cocina' },
-      { ambiente: 'pasillo', yaw: -Math.PI / 2, pitch: -Math.PI / 6, label: 'Pasillo' }
+    ['living_1', [
+      { ambiente: 'living_2', yaw: Math.PI / 2, pitch: Math.PI / 1.5, label: 'Vista 2' },
+      { ambiente: 'living_3', yaw: Math.PI / 1.5, pitch: Math.PI / 1.5, label: 'Vista 3' }
     ]],
-    ['cocina', [
-      { ambiente: 'living', yaw: -Math.PI / 2, pitch: -Math.PI / 6, label: 'Living' },
-      { ambiente: 'pasillo', yaw: Math.PI, pitch: -Math.PI / 6, label: 'Pasillo' }
+    ['living_2', [
+      { ambiente: 'living_1', yaw: -Math.PI / 2, pitch: Math.PI / 1.5, label: 'Vista 1' },
+      { ambiente: 'living_3', yaw: Math.PI, pitch: Math.PI / 1.5, label: 'Vista 3' }
     ]],
-    ['pasillo', [
-      { ambiente: 'living', yaw: Math.PI / 2, pitch: -Math.PI / 6, label: 'Living' },
-      { ambiente: 'cocina', yaw: 0, pitch: -Math.PI / 6, label: 'Cocina' },
-      { ambiente: 'dormitorio', yaw: -Math.PI / 2, pitch: -Math.PI / 6, label: 'Dormitorio' }
-    ]],
-    ['dormitorio', [
-      { ambiente: 'pasillo', yaw: Math.PI / 2, pitch: -Math.PI / 6, label: 'Pasillo' }
+    ['living_3', [
+      { ambiente: 'living_1', yaw: Math.PI / 2, pitch: Math.PI / 1.5, label: 'Vista 1' },
+      { ambiente: 'living_2', yaw: 0, pitch: Math.PI / 1.5, label: 'Vista 2' }
     ]]
   ]);
   
@@ -115,9 +112,13 @@ export class Viewer360Component implements OnInit, AfterViewInit, OnDestroy {
     this.escenas.forEach(escena => {
       console.log('Creando escena para:', escena.id, 'URL:', escena.url);
       
+      // Validar que la imagen sea equirectangular (2:1)
+      this.validarImagen(escena.url, escena.id);
+      
       const source = Marzipano.ImageUrlSource.fromString(escena.url);
       
       // Múltiples niveles de resolución para mejor calidad
+      // Marzipano detectará automáticamente el tamaño real de la imagen
       const geometry = new Marzipano.EquirectGeometry([
         { width: 512 },
         { width: 1024 },
@@ -125,8 +126,13 @@ export class Viewer360Component implements OnInit, AfterViewInit, OnDestroy {
         { width: 4096 }
       ]);
       
-      const viewLimiter = Marzipano.RectilinearView.limit.traditional(4096, 100 * Math.PI / 180);
-      const view = new Marzipano.RectilinearView({ yaw: escena.yaw, pitch: escena.pitch }, viewLimiter);
+      // FOV más amplio = menos zoom (90 grados = vista muy amplia)
+      const viewLimiter = Marzipano.RectilinearView.limit.traditional(4096, 120 * Math.PI / 180);
+      // FOV inicial de 90 grados para vista amplia (menos zoom)
+      const view = new Marzipano.RectilinearView(
+        { yaw: escena.yaw, pitch: escena.pitch, fov: 120 * Math.PI / 180 }, 
+        viewLimiter
+      );
       
       const scene = this.viewer.createScene({
         source: source,
@@ -149,6 +155,31 @@ export class Viewer360Component implements OnInit, AfterViewInit, OnDestroy {
     setTimeout(() => {
       this.switchScene(ambienteInicial);
     }, 100);
+  }
+  
+  private validarImagen(url: string, nombre: string): void {
+    const img = new Image();
+    img.onload = () => {
+      const ratio = img.width / img.height;
+      const esEquirectangular = Math.abs(ratio - 2.0) < 0.1; // Tolerancia del 10%
+      
+      console.log(`Imagen ${nombre}:`, {
+        ancho: img.width,
+        alto: img.height,
+        ratio: ratio.toFixed(2),
+        esEquirectangular: esEquirectangular ? '✅ SÍ' : '❌ NO (debe ser 2:1)'
+      });
+      
+      if (!esEquirectangular) {
+        console.warn(`⚠️ ${nombre} no es equirectangular! Debe tener proporción 2:1 (ancho = 2 × alto)`);
+        console.warn(`   Actual: ${img.width} × ${img.height} (ratio: ${ratio.toFixed(2)})`);
+        console.warn(`   Debería ser: ${img.height * 2} × ${img.height} o similar`);
+      }
+    };
+    img.onerror = () => {
+      console.error(`❌ Error al cargar imagen ${nombre}:`, url);
+    };
+    img.src = url;
   }
   
   private agregarHotspots(): void {
